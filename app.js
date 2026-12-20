@@ -1,127 +1,126 @@
-// app.ts — wires the typed model to the HTML UI.
-// Notice: this file never re-checks "is this a valid task?" — the types from model.ts
-// already guarantee it. The UI just reads and writes Task[].
-import { addTask, advanceTask, deleteTask, filterByStatus, countByStatus, seedNextId, } from "./model.js";
+import { addTask, advanceTask, countByStatus, deleteTask, filterByStatus, seedNextId } from "./model.js";
 const STORAGE_KEY = "typetasks.tasks";
 const STATUSES = ["todo", "in-progress", "done"];
-// ---- State -------------------------------------------------------------
-let tasks = load();
-let filter = "all";
-seedNextId(tasks);
-// ---- Elements ----------------------------------------------------------
-const titleInput = document.getElementById("title");
-const statusSelect = document.getElementById("status");
-const addBtn = document.getElementById("add");
-const listEl = document.getElementById("list");
-const chipsEl = document.getElementById("chips");
-const summaryEl = document.getElementById("summary");
-// ---- Persistence -------------------------------------------------------
-function load() {
+function loadTasks() {
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw)
-            return JSON.parse(raw);
-    }
-    catch {
-        /* ignore */
-    }
-    // Starter tasks so the app isn't empty on first visit.
-    return [
-        { id: 1, title: "Design the Task model", status: "done" },
-        { id: 2, title: "Write the typed operations", status: "in-progress" },
-        { id: 3, title: "Build the UI (Part 2)", status: "todo" },
-    ];
-}
-function save() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
-}
-// ---- Render ------------------------------------------------------------
-function render() {
-    const shown = filter === "all" ? tasks : filterByStatus(tasks, filter);
-    listEl.innerHTML = "";
-    if (shown.length === 0) {
-        const li = document.createElement("li");
-        li.className = "empty";
-        li.textContent = "No tasks here yet. Add one above!";
-        listEl.appendChild(li);
-    }
-    else {
-        for (const t of shown) {
-            listEl.appendChild(renderTask(t));
+        if (raw !== null) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed))
+                return parsed;
         }
     }
-    summaryEl.textContent =
-        countByStatus(tasks, "todo") +
-            " to do · " +
-            countByStatus(tasks, "in-progress") +
-            " in progress · " +
-            countByStatus(tasks, "done") +
-            " done";
-    renderChips();
+    catch {
+        // Fall back to starter tasks if storage is unavailable or malformed.
+    }
+    return [
+        { id: 1, title: "Sketch the Task model", status: "done" },
+        { id: 2, title: "Connect the typed operations", status: "in-progress" },
+        { id: 3, title: "Ship the TypeTasks app", status: "todo" },
+    ];
 }
-function renderTask(t) {
-    const li = document.createElement("li");
-    li.className = "task" + (t.status === "done" ? " is-done" : "");
-    const title = document.createElement("span");
-    title.className = "task-title";
-    title.textContent = t.title;
+let tasks = loadTasks();
+let activeFilter = "all";
+seedNextId(tasks);
+const titleInput = document.getElementById("title");
+const statusSelect = document.getElementById("status");
+const addButton = document.getElementById("add");
+const listElement = document.getElementById("list");
+const filtersElement = document.getElementById("chips");
+const summaryElement = document.getElementById("summary");
+function saveTasks() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+}
+function renderTask(task) {
+    const item = document.createElement("li");
+    item.className = "task" + (task.status === "done" ? " is-done" : "");
+    const taskTitle = document.createElement("span");
+    taskTitle.className = "task-title";
+    taskTitle.textContent = task.title;
     const badge = document.createElement("span");
-    badge.className = "badge badge-" + t.status.replace("-", "");
-    badge.textContent = t.status;
-    const advance = document.createElement("button");
-    advance.className = "btn-ghost";
-    advance.textContent = t.status === "done" ? "✓ done" : "advance →";
-    advance.disabled = t.status === "done";
-    advance.onclick = () => {
-        tasks = advanceTask(tasks, t.id);
-        save();
+    badge.className = "badge badge-" + task.status.replace("-", "");
+    badge.textContent = task.status;
+    const advanceButton = document.createElement("button");
+    advanceButton.type = "button";
+    advanceButton.className = "btn-ghost";
+    advanceButton.textContent = task.status === "done" ? "✓ done" : "Advance →";
+    advanceButton.disabled = task.status === "done";
+    advanceButton.setAttribute("aria-label", "Advance " + task.title);
+    advanceButton.addEventListener("click", () => {
+        tasks = advanceTask(tasks, task.id);
+        saveTasks();
         render();
-    };
-    const del = document.createElement("button");
-    del.className = "btn-del";
-    del.textContent = "✕";
-    del.title = "Delete task";
-    del.onclick = () => {
-        tasks = deleteTask(tasks, t.id);
-        save();
+    });
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "btn-del";
+    deleteButton.textContent = "×";
+    deleteButton.title = "Delete task";
+    deleteButton.setAttribute("aria-label", "Delete " + task.title);
+    deleteButton.addEventListener("click", () => {
+        tasks = deleteTask(tasks, task.id);
+        saveTasks();
         render();
-    };
-    li.append(title, badge, advance, del);
-    return li;
+    });
+    item.append(taskTitle, badge, advanceButton, deleteButton);
+    return item;
 }
-function renderChips() {
+function renderFilters() {
     const filters = ["all", ...STATUSES];
-    chipsEl.innerHTML = "";
-    for (const f of filters) {
-        const chip = document.createElement("button");
-        chip.className = "chip" + (f === filter ? " on" : "");
-        chip.textContent = f;
-        chip.onclick = () => {
-            filter = f;
+    filtersElement.replaceChildren();
+    for (const filter of filters) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "chip" + (filter === activeFilter ? " on" : "");
+        button.textContent = filter;
+        button.setAttribute("aria-pressed", String(filter === activeFilter));
+        button.addEventListener("click", () => {
+            activeFilter = filter;
             render();
-        };
-        chipsEl.appendChild(chip);
+        });
+        filtersElement.appendChild(button);
     }
 }
-// ---- Events ------------------------------------------------------------
-addBtn.onclick = () => {
+function render() {
+    const visibleTasks = activeFilter === "all" ? tasks : filterByStatus(tasks, activeFilter);
+    listElement.replaceChildren();
+    if (visibleTasks.length === 0) {
+        const emptyItem = document.createElement("li");
+        emptyItem.className = "empty";
+        emptyItem.textContent = "Nothing in this view yet. Add a task to get started.";
+        listElement.appendChild(emptyItem);
+    }
+    else {
+        for (const task of visibleTasks)
+            listElement.appendChild(renderTask(task));
+    }
+    summaryElement.textContent =
+        String(countByStatus(tasks, "todo")) + " to do · " +
+            String(countByStatus(tasks, "in-progress")) + " in progress · " +
+            String(countByStatus(tasks, "done")) + " done";
+    renderFilters();
+}
+function addCurrentTask() {
     const title = titleInput.value.trim();
-    if (!title)
+    if (title.length === 0) {
+        titleInput.focus();
         return;
+    }
     tasks = addTask(tasks, title);
-    // respect the chosen status (addTask starts at "todo"; advance if needed)
-    const chosen = statusSelect.value;
-    if (chosen !== "todo") {
-        const justAdded = tasks[tasks.length - 1];
-        tasks = tasks.map((t) => t.id === justAdded.id ? { ...t, status: chosen } : t);
+    const addedTask = tasks.at(-1);
+    const selectedStatus = statusSelect.value;
+    if (addedTask !== undefined && selectedStatus !== "todo") {
+        tasks = tasks.map((task) => task.id === addedTask.id ? { ...task, status: selectedStatus } : task);
     }
     titleInput.value = "";
-    filter = "all";
-    save();
+    activeFilter = "all";
+    saveTasks();
     render();
-};
-titleInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter")
-        addBtn.click();
+    titleInput.focus();
+}
+addButton.addEventListener("click", addCurrentTask);
+titleInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter")
+        addCurrentTask();
 });
 render();
