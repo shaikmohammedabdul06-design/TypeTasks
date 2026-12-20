@@ -1,42 +1,33 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TypeTasks — A Type-Safe Task Tracker</title>
-  <meta name="description" content="A small, type-safe task tracker built with HTML, CSS, and TypeScript." />
-  <link rel="stylesheet" href="style.css?v=1" />
+  <meta name="theme-color" content="#1f4e78" />
+  <meta name="description" content="A simple, type-safe task tracker built with HTML, CSS and TypeScript." />
+  <title>TypeTasks — Make progress visible</title>
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header class="site-header">
-    <div class="brand">
-      <span class="brand-dot" aria-hidden="true"></span>
-      <h1 class="brand-name">TypeTasks</h1>
-    </div>
-    <p class="tagline">A type-safe task tracker — built on a TypeScript data model.</p>
-    <p id="summary" class="summary"></p>
+    <div class="brand"><span class="brand-dot" aria-hidden="true"></span><h1 class="brand-name">TypeTasks</h1></div>
+    <p class="tagline">Small steps. Clear progress. Typed from the ground up.</p>
+    <p id="summary" class="summary" aria-live="polite"></p>
   </header>
-
   <main class="container">
-    <div class="add-row">
-      <input id="title" type="text" class="add-input" placeholder="Add a task… (e.g. Write the Task interface)" autocomplete="off" />
-      <select id="status" class="add-status" aria-label="Initial status">
-        <option value="todo">todo</option>
-        <option value="in-progress">in-progress</option>
-        <option value="done">done</option>
+    <section class="add-row" aria-label="Add a task">
+      <input id="title" class="add-input" type="text" placeholder="What needs doing?" autocomplete="off" aria-label="Task title" />
+      <select id="status" class="add-status" aria-label="Starting status">
+        <option value="todo">To do</option>
+        <option value="in-progress">In progress</option>
+        <option value="done">Done</option>
       </select>
-      <button id="add" type="button" class="add-btn">Add task</button>
-    </div>
-
-    <div id="chips" class="chips" role="group" aria-label="Filter by status"></div>
-
-    <ul id="list" class="list" aria-label="Tasks"></ul>
+      <button id="add" class="add-btn" type="button">Add task</button>
+    </section>
+    <nav id="chips" class="chips" aria-label="Filter tasks"></nav>
+    <ul id="list" class="list" aria-label="Task list" aria-live="polite"></ul>
   </main>
-
-  <footer class="site-footer">
-    <p>Built with plain HTML, CSS &amp; TypeScript. Every task obeys the <code>Task</code> type.</p>
-  </footer>
-
-  <script type="module" src="app.js?v=1"></script>
+  <footer class="site-footer">Built with plain HTML, CSS and TypeScript — no frameworks, just focus.</footer>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
